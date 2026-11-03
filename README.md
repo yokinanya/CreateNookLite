@@ -195,8 +195,9 @@ Neruina（实体崩溃修复）、Crash Assistant（崩溃诊断）。
 ```
 CreateNookLite/
 ├── mods/              # 118 个 .pw.toml（packwiz 元数据，不含 jar）
-├── server/            # 服务端部署说明与配置模板
-├── deploy/            # 线上服配置副本（frpc / squaremap / systemd / 插件补丁）
+├── server/            # 服务端部署说明
+│   ├── templates/     #   配置模板（占位符，部署时替换）
+│   └── patches/       #   插件改动后的源文件
 ├── docs/              # 运维文档
 │   └── SERVER.md      #   服务端拓扑、真实 IP 透传、squaremap、踩坑记录
 ├── dist/              # 导出的 .mrpack（可直接导入启动器）

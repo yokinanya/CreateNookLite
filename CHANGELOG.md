@@ -29,15 +29,17 @@
 | 插件 | 改动 |
 |---|---|
 | `guguweb` | 头像源 `mc-heads` → `mineskin`（前者对本机返 403） |
-| `player_ip_logger` | 修 IPv6 被截断成 `[240e`；修正则转义错误导致的死代码 |
+| `player_ip_logger` | 修 IPv6 被截断成 `[2001`；修正则转义错误导致的死代码 |
 
-补丁源文件见 [deploy/patches](deploy/patches/README.md)。
+补丁源文件见 [server/patches](server/patches/README.md)。
 
-### 文档
+### 文档与模板
 
 - 新增 [docs/SERVER.md](docs/SERVER.md)：服务端拓扑、真实 IP 透传、
   squaremap 配置、踩坑记录
-- 新增 `deploy/`：线上配置副本（frpc / squaremap / systemd / 插件补丁）
+- 新增 `server/templates/`：frpc / go-mmproxy / squaremap 的占位符模板
+- 新增 [server/patches/](server/patches/README.md)：两个插件改动后的
+  完整源文件，可直接用于重建
 
 ---
 

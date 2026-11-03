@@ -300,7 +300,7 @@ subdomain = "map"            # → map.example.com
 原插件有两个问题：
 
 ```python
-# 问题 1: 按冒号切分，IPv6 必然被砍成 "[240e"
+# 问题 1: 按冒号切分，IPv6 必然被砍成 "[2001"
 return player_name, player_ip.split(":")[0]
 
 # 问题 2: 正则转义写成双反斜杠，这条解析路径实际匹配不到正常日志
@@ -322,6 +322,27 @@ pattern = rf'({regex})\\*\[/(.*?)\]...'
 
 实测覆盖 IPv4/IPv6 的登录、断线、Disconnecting 三种日志格式。
 
+### 6.4 补丁源文件
+
+两个插件的改动后完整源文件存放在
+[`server/patches/`](../server/patches/README.md)，可直接用于重建：
+
+| 文件 | 对应插件内路径 |
+|---|---|
+| `guguweb-PlayerChat.js` | `guguwebui/static/assets/PlayerChat.js` |
+| `player_ip_logger.py` | `player_ip_logger/player_ip_logger.py` |
+
+重建要点（详见该目录的 README）：
+
+- **不要用 `zip -r` 压目录**，会丢掉根目录的 `mcdreforged.plugin.json`，
+  导致 MCDR 报「包含非法的文件结构」。正确做法是复制原包、只替换目标文件。
+- 改包内的 `.mcdr`，不要只改 `config/<plugin>/` 下的缓存，
+  插件启动时会被覆盖。
+- 改完用 `!!MCDR plugin reload <id>` 重载，重载后确认端口真的在监听。
+
+> `player_ip_logger.py` 注释里的示例 IP 已替换为 RFC 5737 / RFC 3849
+> 文档专用地址，功能代码无差异。
+
 ---
 
 ## 七、踩坑记录
@@ -336,7 +357,7 @@ pattern = rf'({regex})\\*\[/(.*?)\]...'
 | 6 | 玩家「连接中断」 | 走 IPv6，go-mmproxy 无 `-6` 目标 | 加 `-6 [::1]:<mc-port>` |
 | 7 | 同上 | MC 带 `preferIPv4Stack`，只监听 IPv4 | 去掉该 JVM 参数 |
 | 8 | ⚠️ SSH 全断 | 误用 `from all lookup 101` | 回退为 `from 127.0.0.1/8` |
-| 9 | IP 记录成 `[240e` | `split(":")[0]` + 正则双反斜杠 | 修 `strip_port` 和正则 |
+| 9 | IP 记录成 `[2001` | `split(":")[0]` + 正则双反斜杠 | 修 `strip_port` 和正则 |
 
 ### 关于 #8 的教训
 
