@@ -1,0 +1,96 @@
+# frpc 配置模板
+#
+# 部署前替换以下占位符：
+#   __FRPS_ADDR__      frps 服务器地址
+#   __FRPS_PORT__      frps 控制端口（默认 7000）
+#   __TOKEN_PATH__     token 文件路径（容器内路径）
+#   __SSH_PORT__       SSH 对外端口
+#   __MM_SSH__         go-mmproxy 的 SSH 监听端口
+#   __SSH_INTERNAL__   真实 sshd 端口
+#   __MC_PORT__        游戏端口（默认 25565）
+#   __MM_MC__          go-mmproxy 的 MC 监听端口
+#   __MAP_PORT__       squaremap Web 端口
+#   __PANEL_PORT__     MCDR WebUI 端口
+#   __DOMAIN__         泛域名（如 example.com）
+#
+# 注意：remotePort 必须落在 frps.toml 的 allowPorts 范围内。
+
+user = "__USER__"
+
+serverAddr = "__FRPS_ADDR__"
+serverPort = __FRPS_PORT__
+
+loginFailExit = true
+
+log.to = "console"
+log.level = "info"
+log.maxDays = 7
+log.disablePrintColor = false
+
+auth.method = "token"
+# 推荐用文件方式，避免 token 出现在配置里
+auth.tokenSource.type = "file"
+auth.tokenSource.file.path = "__TOKEN_PATH__"
+
+transport.poolCount = 5
+transport.tcpMux = true
+transport.tcpMuxKeepaliveInterval = 30
+# kcp 走 UDP，弱网下比 tcp 稳
+transport.protocol = "kcp"
+transport.connectServerLocalIP = "0.0.0.0"
+transport.tls.enable = true
+udpPacketSize = 1500
+
+# ---------------------------------------------------------------- SSH
+# frp 在此加 PROXY v1 头 -> go-mmproxy 剥头并改写源地址 -> sshd
+[[proxies]]
+name = "ssh"
+type = "tcp"
+localIP = "127.0.0.1"
+localPort = __MM_SSH__
+remotePort = __SSH_PORT__
+transport.useEncryption = true
+transport.useCompression = true
+# 让 sshd 能看到真实来源 IP
+transport.proxyProtocolVersion = "v1"
+healthCheck.type = "tcp"
+healthCheck.timeoutSeconds = 3
+healthCheck.maxFailed = 3
+healthCheck.intervalSeconds = 10
+
+# ---------------------------------------------------------------- Minecraft TCP
+# 必须用 v1：v2 是二进制头，会和 MC 握手包在 TCP 分段边界上错位
+[[proxies]]
+name = "mc-tcp"
+type = "tcp"
+localIP = "127.0.0.1"
+localPort = __MM_MC__
+remotePort = __MC_PORT__
+transport.proxyProtocolVersion = "v1"
+
+# ---------------------------------------------------------------- Minecraft UDP
+# 供 query / Geyser / 语音等 UDP 用途
+[[proxies]]
+name = "mc-udp"
+type = "udp"
+localIP = "127.0.0.1"
+localPort = __MC_PORT__
+remotePort = __MC_PORT__
+
+# ---------------------------------------------------------------- 网页地图
+# 用 http 类型而非 https：frps 通常只开了 vhostHTTPPort，
+# SSL 由公网机器的 nginx 用泛域名证书卸载
+[[proxies]]
+name = "map"
+type = "http"
+localIP = "127.0.0.1"
+localPort = __MAP_PORT__
+subdomain = "map"
+
+# ---------------------------------------------------------------- 管理面板
+[[proxies]]
+name = "panel"
+type = "http"
+localIP = "127.0.0.1"
+localPort = __PANEL_PORT__
+subdomain = "panel"

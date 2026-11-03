@@ -1,0 +1,49 @@
+# /etc/systemd/system/go-mmproxy-mc.service
+#
+# 作用：把 frp 带 PROXY protocol 头的连接剥头后转发给 MC，让 MC 看到真实 IP
+# 链路：frps -> frpc(加 v1 头) -> [go-mmproxy] -> MC
+#
+# 部署前替换：
+#   __MM_MC__     go-mmproxy 监听端口（与 frpc 的 mc-tcp localPort 一致）
+#   __MC_PORT__   游戏端口（默认 25565）
+#
+# 隔离设计：独立 table 101 + 优先级 1001，与 SSH 那个实例
+# （通常是 table 100 / 优先级 5209）完全互不影响。
+
+[Unit]
+Description=go-mmproxy for Minecraft Real IP (isolated table 101)
+After=network.target
+
+[Service]
+Type=simple
+
+# ---- IPv4：回包源地址是 127.0.0.1，用规则把它们留在本机 ----
+# 注意必须是 from 127.0.0.1/8，不能写成 from all。
+# from all + table 内 local 0.0.0.0/0 会让内核把"所有目标"当成本机，
+# 直接导致整机新建连接失败（含 SSH）。
+ExecStartPre=-/sbin/ip rule add from 127.0.0.1/8 lookup 101 priority 1001
+ExecStartPre=-/sbin/ip route add local 0.0.0.0/0 dev lo table 101
+
+# ---- IPv6：回包源地址是 ::1，同理 ----
+ExecStartPre=-/sbin/ip -6 rule add from ::1/128 lookup 101 priority 1001
+ExecStartPre=-/sbin/ip -6 route add local ::/0 dev lo table 101
+
+# 必须同时给 -4 和 -6：
+# 玩家可能走 IPv6 连到 frps，此时 frp 发 PROXY TCP6 头，走 -6 分支。
+# 不配 -6 时默认目标是 [::1]:443，表现为 connect: connection timed out。
+ExecStart=/usr/bin/go-mmproxy -l 127.0.0.1:__MM_MC__ \
+          -4 127.0.0.1:__MC_PORT__ -6 [::1]:__MC_PORT__ \
+          -p tcp -v 2
+
+# 停止时只清理自己的规则，不动 SSH 那套 table 100
+ExecStopPost=-/sbin/ip rule del from 127.0.0.1/8 lookup 101 priority 1001
+ExecStopPost=-/sbin/ip route flush table 101
+ExecStopPost=-/sbin/ip -6 rule del from ::1/128 lookup 101 priority 1001
+ExecStopPost=-/sbin/ip -6 route flush table 101
+
+Restart=always
+RestartSec=3
+User=root
+
+[Install]
+WantedBy=multi-user.target

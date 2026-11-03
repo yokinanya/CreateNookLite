@@ -1,5 +1,46 @@
 # 版本记录
 
+## 未发布（服务端运维）
+
+只影响服务端部署，客户端整合包内容无变化。
+
+### 服务端模组
+
+| 模组 | 侧 | 说明 |
+|---|---|---|
+| **squaremap** | 服务端 | 网页地图，独立子域名 + 443 |
+
+移除 **NG HaProxy Support**（`ng_proxy_support`）：该模组自带 netty 4.1.97，
+与 MC 的 4.1.82 混用导致登录崩溃。真实 IP 改由 `go-mmproxy` 在 MC 之外
+处理，服务端不再依赖任何 PROXY protocol 模组。
+
+### 真实 IP 透传
+
+链路改为 `frp(PROXY v1) → go-mmproxy → MC`，三个要点：
+
+- frp 用 `proxyProtocolVersion = "v1"`（v2 的二进制头在分包边界上会错位）
+- go-mmproxy 必须同时配 `-4` 和 `-6`，否则 IPv6 玩家连不上
+- 去掉 JVM 参数 `-Djava.net.preferIPv4Stack=true`，MC 才能双栈监听
+
+详见 [docs/SERVER.md](docs/SERVER.md)。
+
+### 插件修复
+
+| 插件 | 改动 |
+|---|---|
+| `guguweb` | 头像源 `mc-heads` → `mineskin`（前者对本机返 403） |
+| `player_ip_logger` | 修 IPv6 被截断成 `[240e`；修正则转义错误导致的死代码 |
+
+补丁源文件见 [deploy/patches](deploy/patches/README.md)。
+
+### 文档
+
+- 新增 [docs/SERVER.md](docs/SERVER.md)：服务端拓扑、真实 IP 透传、
+  squaremap 配置、踩坑记录
+- 新增 `deploy/`：线上配置副本（frpc / squaremap / systemd / 插件补丁）
+
+---
+
 ## 1.1.0
 
 ### 新增

@@ -196,6 +196,9 @@ Neruina（实体崩溃修复）、Crash Assistant（崩溃诊断）。
 CreateNookLite/
 ├── mods/              # 118 个 .pw.toml（packwiz 元数据，不含 jar）
 ├── server/            # 服务端部署说明与配置模板
+├── deploy/            # 线上服配置副本（frpc / squaremap / systemd / 插件补丁）
+├── docs/              # 运维文档
+│   └── SERVER.md      #   服务端拓扑、真实 IP 透传、squaremap、踩坑记录
 ├── dist/              # 导出的 .mrpack（可直接导入启动器）
 ├── pack.toml          # packwiz 主配置
 ├── index.toml         # packwiz 文件索引
@@ -203,6 +206,21 @@ CreateNookLite/
 ├── CHANGELOG.md       # 版本记录
 └── LICENSE
 ```
+
+## 服务端
+
+线上服要拿玩家真实 IP，靠的是 **frp 加 PROXY 头 → go-mmproxy 剥头 → MC**，
+不依赖任何服务端模组。另有 squaremap 网页地图和一个 MCDR 网页面板。
+
+完整部署结构、配置项和踩过的坑见 **[docs/SERVER.md](docs/SERVER.md)**。
+
+对外入口（地址仅为示意）：
+
+| 用途 | 地址 |
+|---|---|
+| 游戏 | `frp.example.com:25565` |
+| 网页地图 | `https://map.example.com` |
+| 网页面板 | `https://panel.example.com` |
 
 ## 二次开发
 
