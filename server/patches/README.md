@@ -77,6 +77,78 @@ def strip_port(addr: str) -> str:
 
 ---
 
+## LazyBingTHB-utils.py
+
+**来源**：`LazyBingTHB-v1.0.1.mcdr` → `lazybing_thb/utils.py`
+
+**症状**：插件能加载，但入口点执行失败，控制台持续报错：
+
+```
+Fail to load the entry point of lazybing_thb@1.0.1
+  File ".../lazybing_thb/utils.py", line 46, in get_instance
+    cls.__inst = cls().bind_single_file()
+  File ".../lazybing_thb/utils.py", line 79, in bind_single_file
+    self.unbind_file()
+  File ".../lazybing_thb/utils.py", line 69, in unbind_file
+    if self.file_handler is not None:
+AttributeError: 'BlossomLogger' object has no attribute 'file_handler'
+```
+
+**根因**：`file_handler` 只在 `bind_single_file()` 内部赋值（第 81 行），
+但该函数一进来就调用 `self.unbind_file()`，而后者第一件事就是读
+`self.file_handler`。首次执行 `get_instance()` 时属性尚不存在，必然抛异常。
+
+调用链：
+
+```
+模块级 logger = BlossomLogger.get_instance()
+  └─ cls().bind_single_file()
+       └─ self.unbind_file()      ← 读 self.file_handler（还没赋值）
+```
+
+**修复**：在 `__init__` 开头初始化该属性。
+
+```diff
+     def __init__(self):
++        # file_handler 必须先初始化：bind_single_file() 一进来就调 unbind_file()，
++        # 而后者会读 self.file_handler。原代码只在 bind_single_file() 内部赋值，
++        # 导致首次 get_instance() 必然抛 AttributeError。
++        self.file_handler = None
+         if psi is not None:
+             super().__init__(psi.get_self_metadata().id)
+```
+
+**重建方法**：同下文的通用流程，`target` 为 `lazybing_thb/utils.py`。
+
+---
+
+## 自动重打补丁
+
+插件更新会覆盖补丁。用 `scripts/patch-player-ip-logger.py` 可以一键重打：
+
+```bash
+# 检查是否已打补丁（已打补丁时退出码 0，未打补丁时 1）
+python3 scripts/patch-player-ip-logger.py --check
+
+# 打补丁（幂等，已打补丁则跳过）
+python3 scripts/patch-player-ip-logger.py
+
+# 之后重载插件
+# !!MCDR plugin reload player_ip_logger
+```
+
+脚本的行为：
+
+1. 检测当前插件是否含 `strip_port()` 和上游的 `split(":")[0]`
+2. 已打补丁 → 直接退出，不做任何改动
+3. 未打补丁 → 先备份到 `plugin-backups/`，再按「复制原包、只替换目标文件」
+   重新打包，写入前校验 `mcdreforged.plugin.json` 存在且补丁已生效
+4. 任何一步失败都不改动原插件
+
+脚本依赖同目录的 `plugin-patches/player_ip_logger.py` 作为补丁源。
+
+---
+
 ## 说明
 
 ### 注释中的 IP 已脱敏

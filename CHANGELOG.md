@@ -1,4 +1,4 @@
-# 版本记录
+﻿# 版本记录
 
 ## 未发布（服务端运维）
 
@@ -8,11 +8,48 @@
 
 | 模组 | 侧 | 说明 |
 |---|---|---|
-| **squaremap** | 服务端 | 网页地图，独立子域名 + 443 |
+| **BlueMap 5.3** | 服务端 | 网页地图，3D 渲染，独立子域名 + 443 |
+| ~~squaremap 1.2.0~~ | 服务端 | 已移除，见下方「重生 bug」 |
 
-移除 **NG HaProxy Support**（`ng_proxy_support`）：该模组自带 netty 4.1.97，
-与 MC 的 4.1.82 混用导致登录崩溃。真实 IP 改由 `go-mmproxy` 在 MC 之外
-处理，服务端不再依赖任何 PROXY protocol 模组。
+#### 移除 squaremap：打断玩家重生
+
+症状：**在服务器上死亡后点「重生」没反应，但本地单人正常。**
+
+根因在 squaremap 的 `PlayerEvent.Clone` 监听器
+（`ForgePlayerManager.setupCapabilities()`）：
+
+```java
+cap(newPlayer).copyFrom(cap(oldPlayer));
+// cap() 内部：player.getCapability(...).orElseThrow(...)
+```
+
+新克隆出来的 `ServerPlayer` 身上没有 `SquaremapPlayerCapability`，
+`orElseThrow` 抛出的 `IllegalStateException` 从
+`ServerPlayer.restoreFrom()` 冒出来，把 `PlayerList.respawn()` 打断，
+重生包被 `PacketUtils` 判为处理失败并 suppressing，客户端再怎么点都无效。
+
+上游 issue [#201](https://github.com/jpenilla/squaremap/issues/201) /
+[#507](https://github.com/jpenilla/squaremap/issues/507) /
+[#284](https://github.com/jpenilla/squaremap/issues/284)，
+维护者明确表示不修 Forge 1.20.1 分支，官方 1.1.16 也有同一个监听器，
+降级无效。
+
+换成 BlueMap 后，其 `ForgeEventForwarder` 只注册
+`PlayerLoggedInEvent` / `PlayerLoggedOutEvent` / `RegisterCommandsEvent`，
+全包扫描无 `PlayerEvent$Clone`、无 `getCapability`，不会重现该问题。
+
+#### 为什么锁定 BlueMap 5.3
+
+BlueMap 5.12（含 `5.12-mc1.20-6-forge`）起编译目标是 **Java 21**
+（class file 65），本服运行 Java 17（上限 61），直接启动崩溃：
+
+```
+UnsupportedClassVersionError: de/bluecolored/bluemap/forge/ForgeMod
+  has been compiled by a more recent version of the Java Runtime
+  (class file version 65.0)
+```
+
+**5.3 是最后一个兼容 Java 17 的版本**，不要升级。
 
 ### 真实 IP 透传
 
@@ -36,12 +73,14 @@
 ### 文档与模板
 
 - 新增 [docs/SERVER.md](docs/SERVER.md)：服务端拓扑、真实 IP 透传、
-  squaremap 配置、踩坑记录
-- 新增 `server/templates/`：frpc / go-mmproxy / squaremap 的占位符模板
+  BlueMap 配置、踩坑记录
+- 新增 `server/templates/`：frpc / go-mmproxy / BlueMap 的占位符模板
 - 新增 [server/patches/](server/patches/README.md)：两个插件改动后的
   完整源文件，可直接用于重建
 
 ---
+
+## 1.1.0
 
 ## 1.1.0
 

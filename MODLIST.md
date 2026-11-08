@@ -77,10 +77,13 @@ Traveler's Titles · Xaero's Minimap · Xaero's World Map
 > 服务端部署时**不要**把这些放进 `server/mods/`。它们引用了客户端专用的
 > Minecraft 类，在服务端加载会直接抛 `invalid dist DEDICATED_SERVER` 导致启动崩溃。
 
-## 服务端专用（1 个，客户端不加载）
+## 服务端专用（2 个，客户端不加载）
 
-LetMeClickAndSendForServer —— 让服务端发出的 `run_command` 点击事件
+**LetMeClickAndSendForServer** —— 让服务端发出的 `run_command` 点击事件
 （如 MCDR 的 `!!MCDR` 提示）在 1.19.1+ 的客户端上仍可点击执行。
+
+**BlueMap 5.3** —— 网页地图，3D 渲染，独立子域名 + 443。
+锁定 5.3 是因为 5.12 起编译目标为 Java 21，本服 Java 17 无法加载。
 
 ---
 

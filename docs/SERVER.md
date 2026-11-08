@@ -1,4 +1,4 @@
-# 服务端部署参考
+﻿# 服务端部署参考
 
 本文说明 CreateNookLite 线上服的结构、真实 IP 透传方案，以及踩过的坑。
 
@@ -50,7 +50,7 @@
 | 用途 | 地址 | 说明 |
 |---|---|---|
 | 游戏 | `frp.example.com:<mc-port>` | TCP + UDP 同端口 |
-| 网页地图 | `https://map.example.com` | squaremap，走 443 + 泛域名证书 |
+| 网页地图 | `https://map.example.com` | BlueMap，走 443 + 泛域名证书 |
 | 管理面板 | `https://panel.example.com` | MCDR WebUI |
 | 服务器面板 | `https://<mcs-panel>:<mcs-port>` | MCSManager |
 
@@ -62,7 +62,7 @@
 |---|---|---|
 | MC (Forge 1.20.1) | `*:<mc-port>` 双栈 | MCSManager 实例 |
 | RCON | `*:<rcon-port>` | 同上 |
-| squaremap 内置 Web | `*:<map-port>` | MC mod，无需单独管理 |
+| BlueMap 内置 Web | `*:8100` | MC mod，无需单独管理 |
 | MCDR WebUI | `127.0.0.1:<panel-port>` | MCDR 插件内嵌服务器 |
 | go-mmproxy (MC) | `127.0.0.1:<mm-mc>` | `go-mmproxy-mc.service` |
 | go-mmproxy (SSH) | `0.0.0.0:<mm-ssh>` | `go-mmproxy.service` |
@@ -160,79 +160,69 @@ grep "logged in with entity id" server/logs/latest.log | tail -1
 
 ---
 
-## 四、网页地图（squaremap）
+## 四、网页地图（BlueMap）
 
 ### 4.1 基本配置
 
-模板见 [`server/templates/squaremap-config.yml`](../server/templates/squaremap-config.yml)。
-当前关键项：
+模板见 [`server/templates/bluemap-config.md`](../server/templates/bluemap-config.md)。
+必改项：
 
-```yaml
-settings:
-    language-file: lang-zh-cn.yml
-    web-address: https://map.example.com
-    internal-webserver:
-        bind: 0.0.0.0
-        port: <map-port>
-    image-quality:
-        compress-images:
-            enabled: true
-            value: 0.8
-    render-progress-logging:
-        interval-seconds: 10          # 默认 1，会刷屏
-world-settings:
-    default:
-        map:
-            max-render-threads: 1     # 小服够用，别跟 MC 抢 CPU
-            zoom:
-                maximum: 4            # 默认 3
-            background-render:
-                max-chunks-per-interval: 256   # 默认 1024
-                interval-seconds: 30           # 默认 15
-                max-render-threads: 1          # 默认 -1(自动)
+```hocon
+# core.conf
+accept-download: true      # 必须 true，否则拒绝启动（下载 Mojang 资源）
+render-thread-count: 1     # 小机器压低，别跟 MC 抢 CPU
+
+# webserver.conf
+webroot: "bluemap/web"
+port: 8100
 ```
 
-调整思路：MC 用 `taskset` 绑核后，渲染线程压低到 1，让出 CPU 给主线程。
+运行时配置目录：`server/config/bluemap/`。
 
-### 4.2 渲染行为（容易误解）
+> **Java 版本必须 17**：BlueMap 5.12 起编译目标是 Java 21，
+> 在 Java 17 上启动直接 `UnsupportedClassVersionError`。
+> 本包锁定 **5.3**，是最后一个兼容 Java 17 的版本。
 
-- **启动时不会自动扫描已有区块。** `background-render` 只处理玩家
-  实际加载到的区块，不会去读 `world/region/*.mca`。
-- 想让历史地图出来必须手动跑一次 `squaremap fullrender`。
-- `fullrender` 是**幂等**的，重复执行只补新区块，不会重画。
+### 4.2 渲染行为
+
+- 与 squaremap 不同，BlueMap **启动后会自己扫描已有区域文件**，
+  历史地图不需要额外手动全量渲染。
+- 渲染是异步的，官方保证不直接阻塞服务端线程；但
+  `render-thread-count` 仍建议压在 1，因为 CPU 抢起来照样掉 TPS。
+- 三个维度默认各建一张图：`world` / `world_the_nether` / `world_the_end`。
 
 ### 4.3 命令速查
 
 | 命令 | 作用 |
 |---|---|
-| `/squaremap fullrender [world]` | 全量渲染（幂等，可定期跑） |
-| `/squaremap radiusrender <world> <radius> [center]` | 按半径渲染 |
-| `/squaremap pauserender [world]` | 暂停当前渲染 |
-| `/squaremap cancelrender [world]` | 取消当前渲染 |
-| `/squaremap reload` | 重读配置并重写 `settings.json` |
-| `/squaremap resetmap <world>` | ⚠️ 清空该世界瓦片后重渲染 |
-| `/squaremap confirm` | 危险命令二次确认（30 秒内） |
-| `/squaremap progresslogging [toggle\|rate <s>]` | 进度日志开关/频率 |
-| `/squaremap show` / `hide` `[player]` | 玩家是否出现在地图上 |
+| `/bluemap` | 状态总览（进度、剩余时间、线程数） |
+| `/bluemap start` / `stop` | 启停渲染线程 |
+| `/bluemap update [map]` | 手动触发更新 |
+| `/bluemap map` | 列出所有地图 |
+| `/bluemap freeze` / `unfreeze` | 冻结地图，冻结后不再自动更新 |
+| `/bluemap purge <map>` | ⚠️ 清空该地图并重渲染 |
+| `/bluemap reload` | 重读配置 |
+| `/bluemap tasks` | 查看任务队列 |
+| `/bluemap troubleshoot` | 自检 |
 
-### 4.4 头像源
+### 4.4 关于玩家头像
 
-默认是 `https://mc-heads.net/avatar/{uuid}/16`，但 **mc-heads 对部分机房 IP
-返回 Cloudflare 403**，头像全部裂开。
+BlueMap 走 `MojangSkinProvider`，直接请求 Mojang 官方接口取皮肤，
+**不依赖第三方 CDN**。原 squaremap 遇到的 mc-heads 403 问题不会出现。
 
-改用 `mineskin.eu`：
+### 4.5 为什么换掉 squaremap
 
-```yaml
-player-tracker:
-    nameplate:
-        heads-url: https://mineskin.eu/helm/{uuid}/16
-```
+squaremap 1.2.0 的 `PlayerEvent.Clone` 监听器会打断玩家重生，症状是
+**在服务器上点重生没反应，但本地单人正常**。原因：它对新克隆的玩家实体
+用 `orElseThrow` 取 `SquaremapPlayerCapability`，而新实体没这个
+capability，抛出的 `IllegalStateException` 从 `ServerPlayer.restoreFrom()`
+冒出来，把 `PlayerList.respawn()` 打断。
 
-> 为什么不用 minotar：minotar 按**用户名**解析会返回默认 Steve 皮肤
-> （与按 UUID 查的结果 md5 不同），会导致同一个玩家在不同位置显示
-> 不同头像。mineskin 的 name / uuid 两种查法结果一致。
-
-改完执行 `squaremap reload` 让 `settings.json` 重写。
+上游 issue [#201](https://github.com/jpenilla/squaremap/issues/201) /
+[#507](https://github.com/jpenilla/squaremap/issues/507) /
+[#284](https://github.com/jpenilla/squaremap/issues/284)，
+维护者明确不修 Forge 1.20.1 分支。BlueMap 只监听 `PlayerLoggedIn/Out`
+和 `RegisterCommands`，不碰 Clone 与 capability。
 
 ---
 
@@ -340,6 +330,16 @@ pattern = rf'({regex})\\*\[/(.*?)\]...'
   插件启动时会被覆盖。
 - 改完用 `!!MCDR plugin reload <id>` 重载，重载后确认端口真的在监听。
 
+**插件更新会覆盖补丁**，这是实际遇到过的情况（升级后被还原成上游代码，
+IPv6 又开始被截断）。`player_ip_logger` 的补丁做成了幂等脚本：
+
+```bash
+python3 scripts/patch-player-ip-logger.py --check   # 检查状态
+python3 scripts/patch-player-ip-logger.py           # 打补丁（已打则跳过）
+```
+
+脚本会自动备份原版到 `plugin-backups/`，写入前校验包结构完整。
+
 > `player_ip_logger.py` 注释里的示例 IP 已替换为 RFC 5737 / RFC 3849
 > 文档专用地址，功能代码无差异。
 
@@ -349,7 +349,7 @@ pattern = rf'({regex})\\*\[/(.*?)\]...'
 
 | # | 现象 | 根因 | 修复 |
 |---|---|---|---|
-| 1 | 地图网页空白，零瓦片 | 启动时不扫历史区块 | `squaremap fullrender` |
+| 1 | 地图网页空白，零瓦片 | 首次渲染未完成，或 `accept-download` 为 false | 看 `/bluemap` 进度；确认 core.conf 里 `accept-download: true` |
 | 2 | 地图头像全裂 | mc-heads 对本机 403 | 换 mineskin |
 | 3 | 同一玩家两处头像不同 | minotar 按用户名解析返回 Steve | 换 mineskin |
 | 4 | 装 PROXY mod 后登录崩溃 | 自带 netty 版本冲突 / 分包缺陷 | 卸掉，改用 go-mmproxy |
