@@ -2,51 +2,19 @@ hash-format = "sha256"
 
 [[files]]
 file = "CHANGELOG.md"
-hash = "def2a046b6791508681f41e89635e2d064cebf61b10cddc0f8a9c8fb42345d67"
+hash = "9fd6536f3c9e175fea079a3cdcda7ac58977ed685656fa4150224d2db5b17097"
 
 [[files]]
 file = "MODLIST.md"
-hash = "0269d8b3662189442eb88b46e926d9d83f0e0d6dfa8668cbf579610218b0eef8"
+hash = "3ddb357674c0e4f9e4f424c84e6a026a56c86703f2dd5f85b7d04eedafa188a1"
 
 [[files]]
 file = "README.md"
-hash = "75cb3ac47c704d0357370feded73eda2bdfff0697b13dcd29d5597884b2784ca"
-
-[[files]]
-file = "deploy/deprecated/ProperProxyProtocol-1_20_1-forge-1.1.0.jar"
-hash = "937453f382fbe35f10dc8217b94b11cd32a5d7c53d1d1395cb705fd8afc71991"
-
-[[files]]
-file = "deploy/deprecated/ng-haproxy-support.pw.toml.removed"
-hash = "0d0480048fb75646a14b12be2c0d07bf58210dabb162733cf5c9add8bbf5948e"
-
-[[files]]
-file = "deploy/frpc.toml"
-hash = "a145a935e105b4c6ea230c8894880a282fd36ae61b3300df228303aaa972e30b"
-
-[[files]]
-file = "deploy/patches/README.md"
-hash = "92a66e1ca0b3c9f168486051a6d29f99120d1f7d2b92166b20a14da48ebca334"
-
-[[files]]
-file = "deploy/patches/guguweb__PlayerChat.js"
-hash = "58fbef1d38832fd2ea326c8797731eb36809ec505fbc19a21d137e065cf4c3a5"
-
-[[files]]
-file = "deploy/patches/player_ip_logger__player_ip_logger.py"
-hash = "888c4f0c705c9caca6db10e0f3801c9fa1aefc22c681ded72cd5dd75a305c826"
-
-[[files]]
-file = "deploy/squaremap/config.yml"
-hash = "cc4fea89d963b9f3c8d0c9fe3308890d850c9e21f421a241c1b9173f08836748"
-
-[[files]]
-file = "deploy/systemd/go-mmproxy-mc.service"
-hash = "a5de050dd7d593a09d25f00dfcdfcb16bfc163c91480ee3c0b5400607bccd4f3"
+hash = "ff89edf01da904e62a201d0d1e0b08cbaf46658fca9fd98cc47ad959d2e64f07"
 
 [[files]]
 file = "docs/SERVER.md"
-hash = "ac4f5058b6da12620f3e32ce39902fc71d1d1185ea1bb6d63cc1c7feb41fd39b"
+hash = "3131fe53e3d41cb37e292d2fd41c507a67de7f515193a8442364c335d51a0679"
 
 [[files]]
 file = "mods/advancement-plaques.pw.toml"
@@ -71,6 +39,11 @@ metafile = true
 [[files]]
 file = "mods/better-advancements.pw.toml"
 hash = "23fdf44b148ca550c78d1125d24ed0a6c04b0d47a3c391d0b9a1567a50ffd58a"
+metafile = true
+
+[[files]]
+file = "mods/bluemap.pw.toml"
+hash = "27268cfc9b9246bd1d7d702b47662d7ac354593ff9a79772032e72e786a2e70d"
 metafile = true
 
 [[files]]
@@ -564,11 +537,6 @@ hash = "416bb6449da951ec1a04156348c502b9e47a947212becc173d277faaddaaaccd"
 metafile = true
 
 [[files]]
-file = "mods/squaremap.pw.toml"
-hash = "5c78dbb88adfa00cec3fe9ebc557fa2ae88457417b32ccffc8ef9c3353405226"
-metafile = true
-
-[[files]]
 file = "mods/structory.pw.toml"
 hash = "d0b06ed3c01796837223764708bafdc354ca271083f29700aa2de1c5e1b4ff89"
 metafile = true
@@ -648,5 +616,37 @@ file = "server/README.md"
 hash = "b096cb07844e8f0ccc79c42df64d68b1eff371d1a092669fcf15aa81c8b5c3e2"
 
 [[files]]
+file = "server/patches/LazyBingTHB-utils.py"
+hash = "42f44684568208651f7a20a4bde94d7e5c617becdeef60ab64793c4b1a1a6532"
+
+[[files]]
+file = "server/patches/README.md"
+hash = "89a5615b6e92db32914a9a3220ddce6821b2742008bd372caebc54ac5f5ab522"
+
+[[files]]
+file = "server/patches/guguweb-PlayerChat.js"
+hash = "58fbef1d38832fd2ea326c8797731eb36809ec505fbc19a21d137e065cf4c3a5"
+
+[[files]]
+file = "server/patches/player_ip_logger.py"
+hash = "2666d57b7cdbe955e9351da5d0765d1ecdde8b7a0c1c2c7e391c78d47e93e8a3"
+
+[[files]]
 file = "server/server.properties"
 hash = "07e11b9fa8b4a339a127717811ffbd2cb220285d223353c8478213ba99eb767a"
+
+[[files]]
+file = "server/templates/README.md"
+hash = "078cb4adea643390e8659945a84b059f76338ffc5ba4c0c278814f14da72fb65"
+
+[[files]]
+file = "server/templates/bluemap-config.md"
+hash = "d1c7bf3465d9ca621e10bdbdf289970177fc69edf5060bd141b7a5abe4b230e3"
+
+[[files]]
+file = "server/templates/frpc.toml.template"
+hash = "52eca86e2b2d903144921bdb091db2825125164f621b96dbc3a7f8e8a2b04c87"
+
+[[files]]
+file = "server/templates/go-mmproxy-mc.service"
+hash = "2c45ad8e289cea0b66056150d4e4bb3c8f43511814d979f1608e2a9bd8dff306"
