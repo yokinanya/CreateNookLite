@@ -43,7 +43,7 @@ metafile = true
 
 [[files]]
 file = "mods/bluemap.pw.toml"
-hash = "27268cfc9b9246bd1d7d702b47662d7ac354593ff9a79772032e72e786a2e70d"
+hash = "96a97fddfec1fd26daa11fa93e0303c2d7286453e756dd2870b0da88c9df1965"
 metafile = true
 
 [[files]]
@@ -348,7 +348,7 @@ metafile = true
 
 [[files]]
 file = "mods/jade.pw.toml"
-hash = "5d03d20b037a8b7a4765ded0e25146fc970964be46401dff5f9b1059875084e8"
+hash = "2088fdf5f304ba072df405b15aedceb94ed6844e6c244ca6472c5ef40c996b78"
 metafile = true
 
 [[files]]
@@ -588,12 +588,12 @@ metafile = true
 
 [[files]]
 file = "mods/xaeros-minimap.pw.toml"
-hash = "f5e433b2e7f4ef2626c4cf5bf0b8f61d1fe16485a1db2136e9a65d0fdf7c7118"
+hash = "3859fdf5883144e5197e350e0745991767da6987821200f1fe01733e3e1a8ec2"
 metafile = true
 
 [[files]]
 file = "mods/xaeros-world-map.pw.toml"
-hash = "27cab0d68353fd59690fe006f484b170374a105faf4f1d15948a34ba9bb78da7"
+hash = "71934b873e9d341f5b5c65cf63aec4289b37db3ac1cb06d8c7268b18cac67f9b"
 metafile = true
 
 [[files]]
