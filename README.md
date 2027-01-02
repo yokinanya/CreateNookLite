@@ -56,25 +56,21 @@
 
 ### 客户端（进阶：packwiz-installer，可自动更新）
 
-适合想跟着包更新的场景。
+适合想跟着包更新的场景。以下以 Prism Launcher / MultiMC 为例：
 
-1. 下载 [packwiz-installer-bootstrap.jar](https://github.com/packwiz/packwiz-installer-bootstrap/releases/latest/download/packwiz-installer-bootstrap.jar)
-2. 放进 `.minecraft` 目录
-3. 启动器 JVM 参数加：
+1. 新建一个 **Minecraft 1.20.1 + Forge 47.4.16** 实例，使用 Java 17，内存分配 4-6 GB。
+2. 下载 [packwiz-installer-bootstrap.jar](https://github.com/packwiz/packwiz-installer-bootstrap/releases/latest/download/packwiz-installer-bootstrap.jar)，放入该实例的游戏目录（`.minecraft` 或 `minecraft`，即 `options.txt` 所在目录）。
+3. 打开「编辑实例 → 设置 → 自定义命令」（Edit Instance → Settings → Custom Commands），启用自定义命令，将下面这行填入「启动前命令」（Pre-launch command），而不是 JVM 参数：
 
-```
--Dpackwiz.updateURL=https://raw.githubusercontent.com/yokinanya/CreateNookLite/master/pack.toml
-```
-
-完整启动参数：
-
-```
--javaagent:packwiz-installer-bootstrap.jar
--Dpackwiz.bootstrapsMainClass=link.infra.packwiz.installer.Main
--Dpackwiz.updateURL=https://raw.githubusercontent.com/yokinanya/CreateNookLite/master/pack.toml
+```bash
+"$INST_JAVA" -jar packwiz-installer-bootstrap.jar -s client https://raw.githubusercontent.com/yokinanya/CreateNookLite/master/pack.toml
 ```
 
-这样每次启动都会拉取最新的 `pack.toml`，自动同步模组增删。
+4. 启动游戏。首次启动会下载安装所需模组，之后每次启动前都会检查最新的 `pack.toml`，同步整合包管理的文件，并排除仅服务端需要的模组。
+
+Minecraft 和 Forge 版本仍需在启动器中管理；packwiz-installer 不会替启动器升级它们。其他启动器需支持在实例游戏目录中执行启动前命令才能使用此方法。
+
+参考：[packwiz 官方安装教程](https://packwiz.infra.link/tutorials/installing/packwiz-installer/)。
 
 ### 服务端
 
